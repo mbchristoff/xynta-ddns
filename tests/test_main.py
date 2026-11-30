@@ -187,3 +187,31 @@ def test_unmatched_record_returns_400(client):
     assert body["status"] == "error"
     assert "example.nl" in body["message"]
     instance.edit_dns_zone.assert_not_called()
+
+
+# ---------------------------------------------------------------------------
+# Upstream failure
+# ---------------------------------------------------------------------------
+
+def test_upstream_failure_returns_503(client):
+    """Xynta unreachable after retries → clean 503, not a 500 traceback."""
+    from app.xynta_client import XyntaClientError
+
+    with patch("app.main.XyntaClient") as MockXynta:
+        instance = MockXynta.return_value
+        instance.show_dns_zone = AsyncMock(
+            side_effect=XyntaClientError("show-dns-zone failed after 3 attempt(s): ReadTimeout")
+        )
+
+        resp = client.post(
+            "/update",
+            json={
+                "api_token": "valid-token-1",
+                "records": [{"domain": "example", "tld": "nl", "name": "@"}],
+            },
+        )
+
+    assert resp.status_code == 503
+    body = resp.json()
+    assert body["status"] == "error"
+    assert "ReadTimeout" in body["message"]
