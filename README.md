@@ -41,6 +41,9 @@ Edit `.env` and set:
 | `DDNS_XYNTA_API_USER_ID` | Your Xynta HostFact UserID |
 | `DDNS_XYNTA_API_IP_HASH` | The IP-hash (API key) from your Xynta account |
 | `DDNS_XYNTA_API_URL` | *(optional)* Xynta API base URL (default: `https://api.xynta.com/`) |
+| `DDNS_XYNTA_TIMEOUT` | *(optional)* Timeout in seconds for each Xynta API request (default: `10`) |
+| `DDNS_XYNTA_MAX_ATTEMPTS` | *(optional)* Total attempts per Xynta API call when it times out, can't connect, or returns a 5xx (default: `3`) |
+| `DDNS_XYNTA_RETRY_BACKOFF` | *(optional)* Delay in seconds before the first retry; doubles after each failed attempt (default: `1`) |
 | `DDNS_CONFIG_FILE` | *(optional)* Path to the clients config file inside the container (default: `/app/config.yml`) |
 | `DDNS_VERBOSE` | *(optional)* Log Xynta API payloads and responses at DEBUG level (default: `false`) |
 | `DDNS_UVICORN_HOST` | *(optional)* Host address for uvicorn to bind to (default: `0.0.0.0`) |
@@ -102,7 +105,7 @@ Updates DNS records if the caller's IP has changed.
 | `{"status": "error", "message": "No matching record(s) found on Xynta: ..."}` | Requested record(s) do not exist in the DNS zone |
 | `{"status": "unchanged"}` | Client IP matches all requested A/AAAA records |
 | `{"status": "updated"}` | Records were updated successfully |
-| `{"status": "error", "message": "..."}` | Xynta API error |
+| `{"status": "error", "message": "..."}` (HTTP 503) | Xynta API error, or Xynta unreachable after all retry attempts |
 
 **IP resolution order**: `X-Forwarded-For` (first hop) → `X-Real-IP` → direct connection IP.
 
